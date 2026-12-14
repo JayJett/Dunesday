@@ -1,102 +1,27 @@
-name: Build and publish to GitHub Pages
-
-# Every push to main: check the code, build the website, publish it to
-# https://jayjett.github.io/Flat-Quest/ (same hosting as Moni Money, plus a build step).
+name: Dunesday
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages
   cancel-in-progress: true
-
 jobs:
-  build:
-    name: Check and build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Unit tests
-        run: npm test
-      - name: Build for GitHub Pages
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
-      - name: Install test browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: Browser regression tests (isolated fixtures)
-        run: npm run test:browser
-      - name: Let deep links (e.g. /rooms/…) open the app
-        run: cp dist/index.html dist/404.html && touch dist/.nojekyll
-      - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main'
-      - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: dist
-
-  database-tests:
-    name: Local database access tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.81.3
-      - name: Start disposable local Supabase (never linked to production)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
-      - name: Verify all access checks and rollback fixtures
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls_verification.sql
-      - name: Concurrent claims, selections and preferences (separate connections)
-        run: FLATQUEST_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres supabase/tests/coordinator_race.sh
-      - name: Visual Home access and media lifecycle
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase5_verification.sql
-      - name: Connected living (notifications, discussions, history, household management)
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase6_verification.sql
-      - name: Living mode (essentials, tasks, personal preferences)
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase7_verification.sql
-      - name: Find, focus & fine-tune (notification preferences, reminders)
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase8_verification.sql
-      - name: Feels like home (room covers, descriptions, one reminder per run)
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase9_verification.sql
-      - name: The shared week (flat time zones, appointments, coverage)
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase10_verification.sql
-      - name: Real private Storage API isolation
-        run: |
-          supabase status -o json > "$RUNNER_TEMP/local-supabase.json"
-          node scripts/verify-visual-storage.mjs "$RUNNER_TEMP/local-supabase.json"
-      - name: Live notifications with independent sessions (Realtime)
-        run: |
-          npm ci --no-audit --no-fund
-          supabase status -o json > "$RUNNER_TEMP/local-supabase.json"
-          node scripts/verify-connected-living.mjs "$RUNNER_TEMP/local-supabase.json"
-      - name: Stop local Supabase
-        if: always()
-        run: supabase stop --no-backup
-
-  deploy:
-    name: Publish
-    needs: [build, database-tests]
-    if: github.ref == 'refs/heads/main'
+  publish:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - run: for f in site/*.js; do if test -f "$f"; then node --check "$f"; fi; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
