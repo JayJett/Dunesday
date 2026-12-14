@@ -45,9 +45,21 @@ function frame(t){
  last=t;dust.clearRect(0,0,w,h);dust.fillStyle=green?'#a7ffdb':'#ffd997'
  for(let i=0;i<amount;i++){let [a,b,z]=motes[i],s=t*(.2+z)*.00004
  dust.globalAlpha=.24+.5*z;dust.fillRect(((a+s)%1)*w,((b+10-(green?s*2:s*.4)%1)%1)*h+9*sin(35*s+i),1+z*1.4,1+z)}
+ if(green){
+ dust.save();dust.translate(w*.5,h*.17);dust.rotate(-.43)
+ for(let j=0;j<22;j++){const a=t*.0003+j*6.1,b=Math.min(w*.113,h*.092)*(1.25+j*.11)
+ dust.globalAlpha=.18+.15*sin(j+t*.001);dust.strokeStyle='#b5ffe5';dust.beginPath();dust.ellipse(0,0,b,b*.44,0,a,a+.26);dust.stroke()}
+ dust.restore()
+ }else{
+ for(let i=0;i<28;i++){const x=(t*.08+i*127)%(w+145)-145,y=h*(.39+(i%7)*.065)+5*sin(t*.002+i)
+ dust.globalAlpha=.09;dust.fillRect(x,y,52+i*2,1)}
+ }
  if(amount)requestAnimationFrame(frame)
 }
-if(!quiet)requestAnimationFrame(frame)
+if(!quiet){requestAnimationFrame(frame)
+ addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){$('sky').style.setProperty('--dx',(e.clientX/w-.5)*12+'px');$('sky').style.setProperty('--dy',(e.clientY/h-.5)*10+'px')}},{passive:true})
+ addEventListener('scroll',()=>{$('sky').style.setProperty('--dy',-Math.min(scrollY*.025,14)+'px')},{passive:true})
+}
 function note(hz,duration,vol=.08,delay=0,end=hz){
  if(!master)return
  let t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain()
@@ -57,8 +69,13 @@ function note(hz,duration,vol=.08,delay=0,end=hz){
 }
 function score(){[55,82.41,110.3,green?130.81:146.83,220].forEach((f,i)=>note(f,8,.13/(1+i*.38),i*.47));note(103,2,.22,0,32)}
 $('audio').onclick=async()=>{
- if(master){master.disconnect();master=null;clearInterval(timer);$('audio').textContent='Ⅱ  Sound off';return}
- ctx??=new AudioContext();await ctx.resume();master=ctx.createGain();master.connect(ctx.destination);score();timer=setInterval(score,6700);$('audio').textContent='♫  Sound on'
+ if(master){localStorage.dunesAudio='off';master.disconnect();master=null;clearInterval(timer);$('audio').textContent='Ⅱ  Sound off';return}
+ ctx??=new AudioContext();await ctx.resume();localStorage.dunesAudio="on";master=ctx.createGain();master.connect(ctx.destination);score();timer=setInterval(score,6700);$('audio').textContent='♫  Sound on'
 }
 document.addEventListener('visibilitychange',()=>{if(ctx&&master)document.hidden?ctx.suspend():ctx.resume()})
 document.addEventListener('click',e=>{if(e.target.closest('button'))note(green?493:330,.19,.05)})
+if(localStorage.dunesAudio==='on'){
+ $('audio').textContent='♫ Sound ready'
+ const resume=e=>{if(!e.target.closest('#audio')&&!master)$('audio').click()}
+ document.addEventListener('pointerdown',resume,{once:true})
+}
