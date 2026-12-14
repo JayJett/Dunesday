@@ -67,8 +67,11 @@ function render(){
  $('room').innerHTML='<div class="availability">'+films[f]+' · '+(available?available+' free':'Full house')+'</div><button class="map" aria-label="Expand seating map">'+map()+'</button>'+'<div class="row">'+row+'</div><p>'+(own?'Your seat is <b class="accent">'+own+'</b>. Tap another seat to move, swap or book for a friend.':'Choose a seat for yourself or a friend.')+'</p>'+'<div class="flex">' + '<button class="reserve" data-friend>Reserve for someone else</button></div>'+state.trades.filter(t=>t.a[0]===tab).map(t=>{
  let incoming=controls(state.seats[t.b])
  return '<hr><p>'+esc(person(state.seats[t.a]).name)+' offers '+t.a+' for '+esc(person(state.seats[t.b]).name)+'’s '+t.b+'</p><div class="flex">'+(incoming?'<button class="primary" data-accept="'+t.id+'">Accept</button>':'')+'<button data-cancel="'+t.id+'">'+(incoming?'Decline':'Cancel request')+'</button></div>'}).join('')
- $('crew').innerHTML=state.people.map(p=>'<div class="member"><div>'+esc(p.name)+(p.managed?'<small>Booked by you</small>':'')+(p.snack?'<small>'+esc(p.snack)+'</small>':'')+'</div><b>'+(seat('F',p.id)||'—')+' &nbsp; / &nbsp; '+(seat('E',p.id)||'—')+'</b></div>').join('')
- $('votes').innerHTML=['Dune','Doomsday'].map(v=>'<button data-v="'+v+'" class="'+(me.vote===v?'primary':'')+'">'+v+' · '+state.people.filter(p=>p.vote===v).length+'</button>').join('')
+ $('crew').innerHTML=state.people.map(p=>'<div class="member"><div>'+esc(p.name)+(p.managed?'<small>Booked by you</small>':'')+(p.snack?'<small>'+esc(p.snack.split('\n').join(' · '))+'</small>':'')+'</div><b>'+(seat('F',p.id)||'—')+' &nbsp; / &nbsp; '+(seat('E',p.id)||'—')+'</b></div>').join('')
+ const items=(me.snack||'').split('\n').filter(Boolean)
+ $('snackList').innerHTML=items.map((name,i)=>'<button data-remove="'+i+'"><span>'+esc(name)+'</span><b aria-hidden="true">×</b></button>').join('')
+ $('snackList').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-label','Remove '+items[i]))
+ $('votes').innerHTML=['Dune','Doomsday'].map(v=>'<button data-v="'+v+'" aria-pressed="'+(me.vote===v)+'" class="'+(me.vote===v?'primary':'')+'">'+v+' · '+state.people.filter(p=>p.vote===v).length+'</button>').join('')
 }
 function modal(title,details,options){
  $('modal').classList.remove('big');$('details').hidden=false;$('title').textContent=title;$('details').textContent=details;$('actions').replaceChildren()
@@ -120,14 +123,44 @@ $('room').onclick=e=>{
  }
  modal(s+' · '+(id?person(id).name:'Available'),id&&!options.length?'Choose a free seat before requesting a swap.':films[tab]+' · '+times[tab],options)
 }
-$('votes').onclick=e=>{if(e.target.dataset.v)call('vote',e.target.dataset.v)}
-$('snacks').onsubmit=async e=>{e.preventDefault();if(await call('snack',$('snack').value)){say('Snack saved');$('snack').value=''}}
+$('votes').onclick=e=>{if(e.target.dataset.v)call('vote',person(state.me).vote===e.target.dataset.v?'':e.target.dataset.v)}
+$('snacks').onsubmit=async e=>{e.preventDefault();const input=$('snack'),name=input.value
+ if(!name.trim()){input.focus();return}
+ if(await call('snack_add',name)){say('Snack added');if(input.value===name)input.value=''} }
+$('snackList').onclick=async e=>{
+ const b=e.target.closest('button')
+ if(b&&await call('snack_remove',b.querySelector('span').textContent))say('Snack removed')
+}
 function pass(id=state.me,film=tab,share=false){
- let c=document.createElement('canvas');c.width=900;c.height=1200
- let p=c.getContext('2d'),color=film==='F'?'#ffc897':'#9fe6cb'
- p.fillStyle='#080c0e';p.fillRect(0,0,900,1200);p.drawImage($(film==='F'?'desert':'doom'),0,0,900,650)
- p.fillStyle=color;p.textAlign='center'
- for(let [text,y,size] of [['D U N E S D A Y',345,78],[films[film],478,52],[person(id).name,654,58],[seat(film,id),884,190],['SAT 19 DEC 2026   /   '+times[film],992,38],['EVENT QUEENSGATE   ·   '+(film==='F'?'IMAX':'V-MAX'),1056,32],['SOUVENIR ONLY   /   NO ADMISSION',1150,20]]){p.font=size+'px Georgia';p.fillText(text,450,y,820)}
+ const c=document.createElement('canvas');c.width=1000;c.height=1460
+ const p=c.getContext('2d'),dune=film==='F',paper=dune?'#ffdaac':'#adf4d0',ink='#101617'
+ const logo=document.querySelector('[data-tab="'+film+'"] img')
+ const label=(str,x,y,size,weight=600,align='left',max=850)=>{
+ p.textAlign=align;p.font=weight+' '+size+'px Inter, Arial, sans-serif';p.fillText(str,x,y,max)}
+ p.fillStyle=paper;p.fillRect(0,0,1000,1460)
+ p.drawImage($(dune?'desert':'doom'),0,0,1000,540)
+ p.fillStyle=dune?'#1c0905ce':'#020f0dd8';p.fillRect(0,0,1000,540)
+ p.fillStyle=paper;label('D U N E S D A Y',64,84,34);label('SAT 19 DEC 2026',936,84,34,600,'right')
+ if(logo.complete&&logo.naturalWidth){
+ p.save()
+ if(!dune){
+ const tmp=document.createElement('canvas');tmp.width=554;tmp.height=230
+ const q=tmp.getContext('2d');q.drawImage(logo,0,142,554,230,0,0,554,230)
+ const px=q.getImageData(0,0,554,230)
+ for(let i=0;i<px.data.length;i+=4)px.data[i+3]=Math.min(255,(255-Math.min(px.data[i],px.data[i+1],px.data[i+2]))*4)
+ q.putImageData(px,0,0);p.drawImage(tmp,120,160,760,316)
+ }else p.drawImage(logo,0,177,1193,330,52,176,896,248)
+ p.restore()
+ }
+ p.fillStyle=ink;label(films[film],64,647,61,650)
+ label('Event Cinemas Queensgate',64,717,42,500)
+ label('Lower Hutt, Wellington',64,771,34,400)
+ label('START · NZDT',64,892,26);label('FORMAT',460,892,26);label('ROW',800,892,26)
+ label(times[film],64,963,58);label(dune?'IMAX':'V-Max',460,963,58);label(film,800,963,58)
+ p.setLineDash([13,12]);p.lineWidth=3;p.strokeStyle='#16232166';p.beginPath();p.moveTo(0,1030);p.lineTo(1000,1030);p.stroke()
+ label('GUEST',64,1124,27);label('SEAT',936,1124,27,600,'right')
+ label(person(id).name,64,1240,72,650,'left',565);label(seat(film,id),936,1240,110,700,'right',245)
+ label('Souvenir only  ·  Use the cinema booking for entry',500,1380,30,450,'center')
  let a=document.createElement('a');a.download='Dunesday-'+seat(film,id)+'.png';a.href=c.toDataURL()
  if(share&&navigator.share)c.toBlob(async blob=>{const file=new File([blob],a.download,{type:'image/png'});try{if(navigator.canShare?.({files:[file]}))return await navigator.share({files:[file],title:'Dunesday'});a.click()}catch(e){if(e.name!=='AbortError')a.click()}})
  else a.click()
@@ -137,11 +170,15 @@ const dayTime=time=>Date.parse('2026-12-19T'+time+':00+13:00')
 const dates={F:dayTime('11:30'),E:dayTime('16:50')}
 const timeLabel=t=>new Date(t).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',hour:'numeric',minute:'2-digit'})
 const buzz=()=>navigator.vibrate?.(18)
+let lastSecond=null
 function tick(){
+ const now=Date.now(),second=Math.floor(now/1000)
  let lunch=state?.event?.time
- let upcoming=[[dates.F,'Dune'],...(lunch?[[dayTime(lunch),'Lunch']]:[]),[dates.E,'Doomsday']].find(([at])=>at>Date.now())
+ let upcoming=[[dates.F,'Dune'],...(lunch?[[dayTime(lunch),'Lunch']]:[]),[dates.E,'Doomsday']].find(([at])=>at>now)
  if(!upcoming){$('clock').textContent='Dunesday';$('next').textContent='Queensgate · 19 December';return}
- let [at,label]=upcoming,s=Math.max(0,Math.ceil((at-Date.now())/1000))
+ let [at,label]=upcoming,s=Math.max(0,Math.ceil((at-now)/1000))
+ if(lastSecond!==null&&lastSecond!==second&&master&&!document.hidden&&!$('show').hidden&&ctx.state==='running')note(1460,.046,.058,0,590)
+ lastSecond=second
  $('next').textContent=label+' · '+timeLabel(at)+' NZDT'
  if(!$('clock').children.length)$('clock').innerHTML=['Days','Hours','Minutes','Seconds'].map(u=>'<span><b></b><small>'+u+'</small></span>').join('<i>:</i>')
  ;[Math.floor(s/86400),Math.floor(s/3600%24),Math.floor(s/60%60),s%60].forEach((n,i)=>{
@@ -158,7 +195,8 @@ function saveLocal(){
  try{localStorage.dunesCopy=JSON.stringify({saved:Date.now(),rows:tickets().map(({name,f,s})=>({name,f,s}))})}catch{}
 }
 function card({name,f,s},i,offline=false){
- return '<article class="ticket '+f+'"><div class="art"><strong>DUNESDAY</strong><span>19 DEC 2026</span></div><h3>'+films[f]+'</h3><p>Queensgate · '+times[f]+' · '+(f==='F'?'IMAX':'V-Max')+'</p><div class="stub"><span>'+esc(name)+'</span><b>'+s+'</b></div><small>Souvenir only · No admission</small>'+(offline?'':'<div class="flex"><button data-save="'+i+'">Save</button><button data-send="'+i+'">Share</button></div>')+'</article>'
+ const brand=document.querySelector('[data-tab="'+f+'"] .logo').outerHTML
+ return '<article class="ticket '+f+'"><div class="art"><header><strong>DUNESDAY</strong><span>Sat 19 Dec 2026</span></header>'+brand+'</div><h3>'+films[f]+'</h3><p class="venue">Event Cinemas Queensgate<br>Lower Hutt, Wellington</p><div class="facts"><span>'+times[f]+' NZDT</span><span>'+(f==='F'?'IMAX':'V-Max')+'</span><span>Row '+f+'</span></div><div class="stub"><span>'+esc(name)+'</span><b>'+s+'</b></div><small>Souvenir only · No admission</small>'+(offline?'':'<div class="flex"><button data-save="'+i+'">Save</button><button data-send="'+i+'">Share</button></div>')+'</article>'
 }
 function wallet(){
  let list=tickets()
@@ -249,7 +287,12 @@ $('snack').oninput=e=>{if(/spice|shawarma/i.test(e.target.value))say('Secret men
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 window.addEventListener('online',()=>{if(!$('offline').hidden)location.reload();else if(state)call()})
 window.addEventListener('offline',()=>{$('alert').hidden=false;$('alert').textContent='Offline · Showing last confirmed seats'})
-tick();setInterval(tick,1000)
+function clockLoop(){
+ tick()
+ setTimeout(clockLoop,1001-Date.now()%1000)
+}
+clockLoop()
+document.addEventListener('visibilitychange',()=>{lastSecond=null;if(!document.hidden)tick()})
 setInterval(()=>{if(state&&!document.hidden&&!playing)call()},3500)
 if(Date.now()>=dates.F)tab='E'
 if(localStorage.dunesJoined){$('gate').hidden=true;$('loading').hidden=false
