@@ -109,3 +109,64 @@ body:has(#show:not([hidden])) #sky{opacity:.74}
 .ticket .art header{font:600 11px Inter,Arial,sans-serif;justify-content:space-between}
 .ticket .art .logo{width:94%;max-width:216px}
 #idea::placeholder,#snack::placeholder{color:#ccc6bf}
+
+:root{--leanX:0deg;--leanY:0deg;--glint:50%;--night:0}
+#sky{filter:brightness(var(--brightness,1))}
+#sky:after{content:"";position:absolute;inset:0;background:linear-gradient(178deg,#101345,transparent 75%);opacity:var(--night);pointer-events:none}
+#weather{z-index:2;pointer-events:none}
+body>header{gap:3px;padding-inline:3vw}
+body>header button{font-size:12px;padding:10px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:35%}
+#profile{max-width:30%}
+#quietNotice,#undo,#updates{margin:6px auto 12px;display:block;background:#222620e0;color:var(--ink);font-size:14px;border-radius:14px;padding:12px}
+#updates{background:var(--ink);color:#141414}
+#meeting .flex{justify-content:space-between}
+#meeting a{margin:0}#spot{overflow-wrap:anywhere}
+#clock{user-select:none;touch-action:manipulation}
+#finale{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#4d2715b8,#080606f7);pointer-events:none;z-index:3;gap:28px;padding:20px}
+.green #finale{background:radial-gradient(circle,#0c5745bd,#04080af7)}
+#finale span{font:clamp(20px,4vw,42px) Georgia}
+#finale strong{font-size:clamp(48px,15vw,170px);color:var(--ink);line-height:1;letter-spacing:-.05em;text-shadow:0 0 60px var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:7px}
+.utilities button,#backup{margin:4px 0 12px}
+.settings label{font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+.settings input{width:22px;height:22px;accent-color:var(--ink);margin:0}
+#newcolour{height:46px;padding:4px;margin-bottom:8px}
+#newname{margin-bottom:12px}
+.palette,.hostStats{display:flex;justify-content:space-between;gap:6px;margin:8px auto 10px}
+.palette button{border-radius:50%;width:34px;height:34px;display:inline-block;flex-shrink:1;padding:0;margin:0}
+#dashboard{margin-bottom:24px}
+.hostStats b{flex:1;background:#ffffff0f;color:var(--ink);padding:14px 4px;font-size:13px;border-radius:14px;text-align:center}
+#dashboard button{display:flex;justify-content:space-between;gap:8px;text-align:left}
+#dashboard button span:last-child{flex:none}
+.medals div{background:linear-gradient(125deg,#fff1,#fff0);color:var(--ink);border-radius:14px;padding:14px;margin:8px 0;font-weight:600}
+.strip{perspective:1300px;padding:12px 3px 20px;align-items:flex-start}
+.ticket{transform:perspective(900px) rotateY(var(--leanX)) rotateX(var(--leanY));transition:transform .24s ease-out;isolation:isolate;mask-image:radial-gradient(circle 2.3px at left center,transparent 95%,#000 100%),radial-gradient(circle 2.3px at right center,transparent 95%,#000 100%);mask-composite:intersect;mask-size:100% 12px}
+.ticket:after{background:linear-gradient(115deg,transparent 18%,#ff98ef3b 31%,#89ffef52 46%,#fff9 51%,#eeeeaf66 56%,#bf99ff4d 64%,transparent 83%);background-size:200% 100%;background-position:var(--glint) center;mix-blend-mode:overlay;opacity:.8;animation:foil 6s ease infinite}
+.ticket:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at var(--glint) 30%,#98ffeb50,transparent 38%);pointer-events:none;mix-blend-mode:overlay;z-index:1}
+.flip{display:grid;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.2,.75,.12,1);cursor:pointer;touch-action:pan-x pan-y}
+.flip.turned{transform:rotateY(180deg)}
+.face,.back{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0}
+.back{transform:rotateY(180deg);background:var(--paper);overflow-wrap:anywhere}
+.back h3{margin:6px 0 12px}.back p{font-size:14px}
+.ticket .art{overflow:hidden}
+.ticket .art .logo{z-index:1}
+.ticket .art header{z-index:1}
+.ticket .art:before{position:absolute;content:"";inset:-30%;background:repeating-radial-gradient(ellipse at bottom,#ffcd7d44 0 1px,transparent 2px 13px);animation:tide 8s ease-in-out infinite alternate;opacity:.55}
+.ticket.E .art:before{background:repeating-conic-gradient(from 10deg,#92ffdc55 0deg,transparent 2deg 18deg);animation:spin 20s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tide{from{transform:rotate(-18deg) translateY(8%)}to{transform:rotate(12deg) translateY(-22%)}}
+.stamp{display:block;width:max-content;margin:6px auto 0;padding:3px 8px;border:2px solid #723026;border-radius:6px;color:#723026;transform:rotate(-7deg);font-size:12px;letter-spacing:.15em}
+.awardPass{flex:0 0 96%;scroll-snap-align:start}
+.ticket.collector{background:linear-gradient(130deg,#ffc896,#fff2c2,#91edca)}
+.collector .art{background:linear-gradient(115deg,#9a4518,#0b1217,#067451);font:22px Georgia}
+@media(max-width:375px){body>header button{font-size:11px;padding:10px 7px}.utilities button{font-size:12px;padding:10px}#actions .strip{padding-top:2px}}
+
+#weather{z-index:0}
+#weather.peak{z-index:2}
+#finale{background:radial-gradient(ellipse at 50% 35%,#59290bef,#080606fc 78%);color:#fff}
+.green #finale{background:radial-gradient(ellipse at 50% 35%,#093529f7,#030909fc 78%)}
+#finale.counting strong{font-size:clamp(100px,31vw,280px);font-weight:400;font-variant-numeric:tabular-nums}
+#finale.counting:before{content:'';position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle,transparent 38%,#ffffff1a 38.2%,transparent 38.6%);animation:pulse 1s ease-out infinite}
+@keyframes pulse{from{opacity:1;transform:scale(.75)}to{opacity:0;transform:scale(1.16)}}
+#undo{position:sticky;top:8px;z-index:1;background:#222623}
+#profile{text-shadow:0 0 12px #000}

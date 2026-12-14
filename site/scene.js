@@ -60,22 +60,36 @@ if(!quiet){requestAnimationFrame(frame)
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){$('sky').style.setProperty('--dx',(e.clientX/w-.5)*12+'px');$('sky').style.setProperty('--dy',(e.clientY/h-.5)*10+'px')}},{passive:true})
  addEventListener('scroll',()=>{$('sky').style.setProperty('--dy',-Math.min(scrollY*.025,14)+'px')},{passive:true})
 }
-function note(hz,duration,vol=.08,delay=0,end=hz){
- if(!master)return
+let buses={},prefs=JSON.parse(localStorage.soundChannels||'null')||{music:localStorage.dunesAudio==='on',effects:localStorage.dunesAudio==='on',tick:localStorage.dunesAudio==='on'}
+function audioState(){
+ const blocked=inCinema()||document.hidden
+ if(master){
+ master.gain.value=blocked?0:1
+ for(const key in buses)buses[key].gain.value=prefs[key]?1:0
+ }
+ $('audio').textContent=inCinema()?'Cinema mode':Object.values(prefs).some(Boolean)?(master?'Sound on':'Sound ready'):'Sound off'
+ $('quietNotice').hidden=!inCinema()
+ $('quietNotice').textContent='Cinema mode · Audio muted'
+}
+function unlockSound(){
+ if(!Object.values(prefs).some(Boolean)||inCinema())return
+ if(!window.AudioContext&&!window.webkitAudioContext)return
+ if(!master){
+ ctx=new (window.AudioContext||window.webkitAudioContext)()
+ master=ctx.createGain();master.connect(ctx.destination)
+ for(let key in prefs){buses[key]=ctx.createGain();buses[key].connect(master)}
+ audioState();score();timer=setInterval(score,6700)
+ }
+ if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+}
+function note(hz,duration,vol=.08,delay=0,end=hz,channel='effects'){
+ if(!master||!prefs[channel]||document.hidden||inCinema())return
  let t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain()
  o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(end,t+duration)
  g.gain.value=0;g.gain.linearRampToValueAtTime(vol,t+Math.min(.16,duration*.25));g.gain.exponentialRampToValueAtTime(.0001,t+duration)
- o.connect(g).connect(master);o.start(t);o.stop(t+duration)
+ o.connect(g).connect(buses[channel]);o.start(t);o.stop(t+duration)
 }
-function score(){[55,82.41,110.3,green?130.81:146.83,220].forEach((f,i)=>note(f,8,.13/(1+i*.38),i*.47));note(103,2,.22,0,32)}
-$('audio').onclick=async()=>{
- if(master){localStorage.dunesAudio='off';master.disconnect();master=null;clearInterval(timer);$('audio').textContent='Ⅱ  Sound off';return}
- ctx??=new AudioContext();await ctx.resume();localStorage.dunesAudio="on";master=ctx.createGain();master.connect(ctx.destination);score();timer=setInterval(score,6700);$('audio').textContent='♫  Sound on'
-}
-document.addEventListener('visibilitychange',()=>{if(ctx&&master)document.hidden?ctx.suspend():ctx.resume()})
+function score(){[55,82.41,110.3,green?130.81:146.83,220].forEach((f,i)=>note(f,8,.13/(1+i*.38),i*.47,f,'music'));note(103,2,.22,0,32,'music')}
+document.addEventListener('visibilitychange',()=>{audioState();if(ctx&&document.hidden)ctx.suspend()})
+document.addEventListener('pointerdown',unlockSound,{passive:true})
 document.addEventListener('click',e=>{if(e.target.closest('button'))note(green?493:330,.19,.05)})
-if(localStorage.dunesAudio==='on'){
- $('audio').textContent='♫ Sound ready'
- const resume=e=>{if(!e.target.closest('#audio')&&!master)$('audio').click()}
- document.addEventListener('pointerdown',resume,{once:true})
-}
