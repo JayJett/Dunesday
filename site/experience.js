@@ -8,6 +8,7 @@ const ease=x=>Math.max(0,Math.min(1,x))
 function skyTime(){
  const a=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date())
  const hour=+a.find(p=>p.type==='hour').value+a.find(p=>p.type==='minute').value/60
+ evening=hour>=18||hour<6
  const daylight=ease(Math.min((hour-5)/2,(22-hour)/2))
  document.documentElement.style.setProperty('--brightness',(.63+.51*daylight).toFixed(2))
  document.documentElement.style.setProperty('--night',((1-daylight)*.44).toFixed(2))
@@ -35,11 +36,11 @@ function atmosphere(t){
  if(slowFrames>4){lim=Math.max(.25,lim*.65);slowFrames=0}
  prevFrame=t
  if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h}
- pen.clearRect(0,0,w,h)
- const m=(t-blast)/1550,r=(t-vortex)/3100,z=(t-burrow)/3600
+ pen.clearRect(0,0,w,h);living(t)
+ const m=(t-blast)/1550,r=t-castRift<8000?(t-castRift)/8000:(t-vortex)/3100,z=(t-burrow)/3600
  const cycle=t%23000,storm=sin(PI*ease((cycle-2600)/7800)),shift=sin(PI*ease(m))
- fx.classList.toggle('peak',m<1||r<1||z<1)
- const sand=Math.max(!green?storm:0,shift)
+ fx.classList.toggle('peak',m<1||r<1||z<1||t-castSand<8000)
+ const sand=Math.max(!green?storm:0,shift,sin(PI*ease((t-castSand)/8000)));drift=Math.min(.92,drift+sand*.00023)
  if(sand>.005){
  pen.save();pen.globalAlpha=sand*.45
  for(let i=0;i<6;i++)glow(w*((i*.19+t*.00018)%1),h*(.35+seed(i)*.59),Math.max(w*.31,h*.38),'#d4792a97')
@@ -127,17 +128,18 @@ let lastScene=''
 function finale(now){
  audioState()
  if(!state||playing||$('show').hidden)return
- const next=[[dates.F,'Dune: Part Three'],...(state.event?.time?[[dayTime(state.event.time),'Lunch']]:[]),[dates.E,'Avengers: Doomsday']].find(([t])=>now>=t-10000&&now<t+4500)
+ const next=[[dates.F,'Dune: Part Three'],...(state.event?.time?[[dayTime(state.event.time),'Lunch']]:[]),[dates.E,'Avengers: Doomsday']].find(([t])=>now>=t-(t===dates.F||t===dates.E?60000:10000)&&now<t+4500)
  if(!next){if(lastScene)world(tab==='E');$('finale').hidden=true;lastScene='';return}
  const [at,title]=next,n=Math.ceil((at-now)/1000),key=title+Math.max(n,0)
  if(key===lastScene)return
  lastScene=key
- if(n>0&&title!=='Lunch'&&tab!==(title==='Dune: Part Three'?'F':'E')){world(title==='Avengers: Doomsday')}
+ if(n>0&&title!=='Lunch'){world(title==='Avengers: Doomsday')}
  const el=$('finale');el.hidden=false;el.classList.toggle('counting',n>0)
  el.innerHTML='<span>'+title+'</span><strong>'+(n>0?n:title==='Lunch'?'Lunch time':'Enjoy the film')+'</strong><small>'+(n>0?'':'Cinema mode · Sound off')+'</small>'
  if(title==='Lunch')el.lastChild.textContent=''
  if(!quiet)el.querySelector('strong').animate([{transform:'scale(1.19)',opacity:.1},{transform:'scale(1)',opacity:1}],{duration:420})
  if(n<=0)burst()
+ if(n>0&&n<=10&&!inCinema())note(120-n*5,.3,.14,0,42)
 }
 function sheet(title,body){
  modal(title,'',[]);$('details').hidden=true;$('actions').innerHTML=body

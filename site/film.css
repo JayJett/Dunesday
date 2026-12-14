@@ -170,3 +170,54 @@ body>header button{font-size:12px;padding:10px 12px;white-space:nowrap;overflow:
 @keyframes pulse{from{opacity:1;transform:scale(.75)}to{opacity:0;transform:scale(1.16)}}
 #undo{position:sticky;top:8px;z-index:1;background:#222623}
 #profile{text-shadow:0 0 12px #000}
+
+.tools,#cues{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#actions .tools button,#actions #cues button{margin:0;padding:12px 8px}
+#actions #seated button{display:flex;gap:16px;text-align:left}
+#seated b{color:var(--ink);min-width:34px}
+#cues button:nth-last-child(2){color:#ffaaa0;background:#812b303d}
+#cues button:last-child{color:#171410;background:var(--ink)}
+#dispatch{display:block;text-align:center;margin:18px auto 0;width:min(100%,440px);background:linear-gradient(105deg,#241811df,#120f0de0);color:var(--ink)}
+#dispatch span{display:block;margin-top:4px;font-size:13px;font-weight:400;color:#fff6ee}
+body.intense #sky{filter:brightness(var(--brightness)) saturate(1.42)}
+body.critical #clock{color:#ffe4be;text-shadow:0 0 32px #ffa63180}
+body.critical #sky{animation:surge 9s infinite alternate}
+body.prepare #dispatch{background:var(--ink);color:#131313}
+body.prepare #dispatch span{color:#242424}
+@keyframes surge{from{transform:scale(1)}to{transform:scale(1.08)}}
+#projection{position:fixed;inset:0;z-index:14;display:grid;place-items:center;text-align:center;color:#fff5dc;background:radial-gradient(ellipse at center,#15322af5,#040607fc);padding:20px;overflow:auto}
+#projection button{position:fixed;z-index:2;right:14px;top:max(14px,env(safe-area-inset-top));color:white;background:#181918e6;pointer-events:auto}
+#projection.urgent{background:radial-gradient(ellipse at center,#692d21f7,#100908fc)}
+#projection.sand,#projection.rift{pointer-events:none;background:#03050526}
+.cueContent{width:min(100%,650px);overflow-wrap:anywhere;text-wrap:balance}
+.cueContent p{text-transform:uppercase;letter-spacing:.19em;font-size:14px}
+.cueContent h2{font-size:clamp(32px,7vw,68px);line-height:1.1}
+.urgent h2{font-size:clamp(21px,5vw,40px)}
+.sand .cueContent,.rift .cueContent{background:#0d0c09db;border-radius:26px;padding:18px;max-width:340px}
+.sand h2,.rift h2{display:none}
+#projection.credits{overflow:hidden;align-items:start;background:linear-gradient(152deg,#2a130dea,#08090afc 45%,#04281def)}
+.crawl div{margin:12svh auto}.crawl h3{font:clamp(32px,7vw,56px) Georgia}.crawl small{color:var(--ink);font-size:16px}
+.sealed{display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at top,#562e1b,#141010 80%);color:#ffdfaa;text-align:center}
+.sealed.E{background:radial-gradient(ellipse at top,#194339,#091411 80%);color:#aef5d7}
+.sealed .art{align-self:stretch}.sealed h3{margin-top:28px}
+.sealed p,.sealed small{color:inherit}
+#actions .sealed button{background:transparent;color:inherit;padding:5px 0 24px}
+.sealed button span{display:grid;place-items:center;width:92px;height:92px;margin:6px auto 16px;font-size:41px;border-radius:50%;background:conic-gradient(from 30deg,#ffefbb,#a85319,#ffcd79,#fff2d5,#af7125,#ffefbb);box-shadow:0 0 28px #ffc27b34,inset 0 0 0 6px #271c1633;color:#553214;animation:seal 2s ease-in-out infinite alternate}
+.E.sealed button span{filter:hue-rotate(105deg)}
+@keyframes seal{to{transform:scale(1.055);box-shadow:0 0 44px #ffdd9950}}
+.ticket .tier{display:block;margin:5px auto 10px;font-size:14px;font-weight:750;letter-spacing:.08em}
+.ticket.Standard{background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px),linear-gradient(115deg,#c4c6cb,#fff,#b4b9c3)}
+.ticket.Rare{background:linear-gradient(125deg,#92dfff,#fcdbff,#affee6,#ffd4cf,#c2b8ff);background-size:180% 180%;background-position:var(--glint) center}
+.ticket.Epic{background:radial-gradient(ellipse at 0% 7%,#dbb7ff,transparent 56%),linear-gradient(135deg,#abacff,#ffd4ef,#86dcff,#dcabff);background-size:175% 175%;animation:fluid 5s ease-in-out infinite alternate}
+.ticket.Epic .art{background:radial-gradient(ellipse at 0 0,#5c347e,transparent 70%),#0d1225}
+.ticket.Epic .art:before{background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/31px 41px,radial-gradient(circle,#fff 1px,transparent 2px) 5px 10px/51px 32px;animation:spin 35s linear infinite}
+.ticket.Legendary{background:repeating-linear-gradient(130deg,#cd8736,#ffd066 12%,#fff4c8 22%,#eeb84d 38%,#ffa931 52%);background-size:260% 220%;animation:fluid 3.3s ease infinite alternate}
+.ticket.Mythic{background:linear-gradient(108deg,#ffb462 10%,#ffddb0 42%,#fff1e0 49%,#adffea 55%,#75daba 85%);background-size:128% 130%;animation:fluid 4s ease infinite alternate}
+.ticket.Mythic .art{background:linear-gradient(115deg,#864322,#2e130f 43%,#070d10 50%,#0c664c)}
+.ticket.Mythic .art:before{background:repeating-radial-gradient(ellipse at center,transparent 0 10px,#ffeecaaa 11px,transparent 13px);animation:spin 22s linear infinite}
+@keyframes fluid{from{background-position:0% 0%}to{background-position:100% 100%}}
+.ticket.unveiled .flip{animation:reveal 1.55s cubic-bezier(.22,.75,.23,1)}
+.ticket.unveiled .tier{animation:grade 2s ease-out}
+@keyframes reveal{0%{opacity:0;transform:perspective(750px) rotateY(-95deg) scale(.48)}48%{opacity:1;transform:perspective(750px) rotateY(18deg) scale(.95)}100%{transform:none}}
+@keyframes grade{0%,40%{opacity:0;transform:translateY(-60px) scale(1.4)}80%{opacity:1;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){#projection.credits{overflow:auto}.crawl div{margin:28px auto}}
