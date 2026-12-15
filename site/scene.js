@@ -93,3 +93,33 @@ function score(){[55,82.41,110.3,green?130.81:146.83,220].forEach((f,i)=>note(f,
 document.addEventListener('visibilitychange',()=>{audioState();if(ctx&&document.hidden)ctx.suspend()})
 document.addEventListener('pointerdown',unlockSound,{passive:true})
 document.addEventListener('click',e=>{if(e.target.closest('button'))note(green?493:330,.19,.05)})
+
+// Build the stereo room once. The direct strike and its reflections share the tick mute bus.
+let knockRoom
+function clockKnock(){
+ if(!prefs.tick||inCinema()||!buses.tick)return
+ if(!knockRoom){
+ const rate=ctx.sampleRate,impulse=ctx.createBuffer(2,Math.ceil(rate*.55),rate)
+ for(let ch=0;ch<2;ch++){
+ const a=impulse.getChannelData(ch)
+ let warm=0
+ for(let i=Math.floor(.018*rate);i<a.length;i++){
+ const t=i/rate-.018
+ warm=.76*warm+.24*(Math.random()*2-1)
+ a[i]=warm*Math.exp(-11*t)*Math.min(1,t*180)
+ }
+ }
+ knockRoom=ctx.createConvolver();knockRoom.buffer=impulse
+ const wet=ctx.createGain();wet.gain.value=.32
+ knockRoom.connect(wet).connect(buses.tick)
+ }
+ const t=ctx.currentTime
+ for(const [freq,level,life] of [[392,.072,.104],[826,.029,.059],[1391,.011,.028]]){
+ const tone=ctx.createOscillator(),env=ctx.createGain()
+ tone.frequency.setValueAtTime(freq*1.1,t);tone.frequency.exponentialRampToValueAtTime(freq,t+.012)
+ env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(level,t+.002)
+ env.gain.exponentialRampToValueAtTime(.00001,t+life)
+ tone.connect(env);env.connect(buses.tick);env.connect(knockRoom)
+ tone.start(t);tone.stop(t+life)
+ }
+}

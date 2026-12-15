@@ -12,6 +12,8 @@ async function call(act='read',v='',k='',expected=''){
  const res=await fetch('https://ivnovvdpkxrqsmsiqhid.supabase.co/rest/v1/rpc/dunesday',{method:'POST',headers:{apikey:'sb_publishable_M0qbqmzzz18bLLU9LcV4uw_X_XNRPlz','Content-Type':'application/json'},body:JSON.stringify({t:token,act,v,k,expected}),signal:AbortSignal.timeout(16000)})
  const data=await res.json()
  if(n!==serial)return false
+ if(data.problem){say(data.problem);return false}
+ const issued=data.issuedKey;delete data.issuedKey
  if(!res.ok){
  if(data.message==='Enter your name and code.'){state=null;silenceCue();$('profile').hidden=true;localStorage.removeItem('dunesCopy');$('modal').close();localStorage.removeItem('dunesJoined');$('show').hidden=true;$('gate').hidden=false}
  throw Error(data.code==='P0001'?data.message:'Could not save. Refresh and try again.')}
@@ -19,7 +21,7 @@ async function call(act='read',v='',k='',expected=''){
  const changed=JSON.stringify(state)!==JSON.stringify(data)
  state=data;syncCue();$('alert').hidden=true;saveLocal();$('sync').textContent='● Live'
  if(changed)render()
- return true
+ return issued||true
  }catch(err){if(n===serial){if(err.name!=='Error'){$('alert').hidden=false;$('alert').textContent='Connection lost · Checking again…'}$('sync').textContent='Offline · retrying';if(!poll||!state)say(err.name==='Error'?err.message:'Connection interrupted. Please try again.')}}
  finally{if(poll)reading=false;else{busy=false;document.body.style.cursor=''}}
  return false
@@ -177,14 +179,19 @@ const dates={F:dayTime('11:30'),E:dayTime('16:50')}
 const timeLabel=t=>new Date(t).toLocaleTimeString('en-NZ',{timeZone:'Pacific/Auckland',hour:'numeric',minute:'2-digit'})
 const buzz=()=>!inCinema()&&navigator.vibrate?.(18)
 let lastSecond=null
+const chapterTitles=['DUNESDAY IS UPON US','THE FINAL HOURS','THE SKY FRACTURES','THE STORM GATHERS','THE DUNES STIR']
+const eventMidnight=dayTime('00:00')
 function tick(){
  const now=Date.now(),second=Math.floor(now/1000)
+ const days=Math.ceil((eventMidnight-now)/86400000)
+ const title=days<0?'DUNESDAY HAS PASSED':chapterTitles[Math.min(4,days)]
+ if($('chapter').textContent!==title)$('chapter').textContent=title
  let lunch=state?.event?.time
  countdownEvents(now);finale(now);undoView()
  let upcoming=[[dates.F,'Dune'],...(lunch?[[dayTime(lunch),'Lunch']]:[]),[dates.E,'Doomsday']].find(([at])=>at>now)
  if(!upcoming){$('clock').textContent='Dunesday';$('next').textContent='Queensgate · 19 December';return}
  let [at,label]=upcoming,s=Math.max(0,Math.ceil((at-now)/1000))
- if(lastSecond!==null&&lastSecond!==second&&master&&!document.hidden&&!$('show').hidden&&ctx.state==='running')note(1460,.046,.058,0,590,'tick')
+ if(lastSecond!==null&&lastSecond!==second&&master&&!document.hidden&&!$('show').hidden&&ctx.state==='running')clockKnock()
  lastSecond=second
  $('next').textContent=label+' · '+timeLabel(at)+' NZDT'
  if(!$('clock').children.length)$('clock').innerHTML=['Days','Hours','Minutes','Seconds'].map(u=>'<span><b></b><small>'+u+'</small></span>').join('<i>:</i>')
@@ -315,9 +322,9 @@ function celebrate(el){
 }
 async function issue(id){
  if(!confirm('Generate a single-use recovery key? Any previous key for this profile will expire.'))return
- const key=crypto.randomUUID().replaceAll('-','')
- if(await call(id?'hostbackup':'backup',key,id?host:'',id||'')){
- modal('Save this key privately',key.match(/.{4}/g).join('-'),[])
+ const key=await call(id?'hostbackup':'backup','',id?host:'',id||'')
+ if(typeof key==='string'){
+ modal('Save this key privately',key,[])
  const info=document.createElement('p');info.textContent='Use once with the invite code to move this booking to another browser. Keep it private.';$('actions').append(info)
  const b=document.createElement('button');b.textContent='Copy key';b.onclick=async()=>{try{await navigator.clipboard.writeText(key);b.textContent='Copied'}catch{b.textContent='Select the key above to copy'}};$('actions').append(b)
  }
@@ -325,13 +332,19 @@ async function issue(id){
 $('backup').onclick=()=>issue()
 $('recover').onclick=()=>{
  modal('Recover my booking','Enter your single-use key and invite code. This signs out the original browser. Missing your key? Ask the host for a new one.',[])
- $('actions').innerHTML='<form><input placeholder="Recovery key" aria-label="Recovery key" required autocomplete="off"><input type="password" placeholder="Invite code" aria-label="Invite code" required><button>Recover booking</button></form>'
+ $('actions').innerHTML='<form><input inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit recovery key" aria-label="Recovery key" required autocomplete="off"><input type="password" placeholder="Invite code" aria-label="Invite code" required><button>Recover booking</button></form>'
  $('actions').firstChild.onsubmit=async e=>{e.preventDefault();const [key,code]=e.target.elements;$('modal').close()
- if(await call('recover',key.value.toLowerCase().replace(/[-\s]/g,''),code.value)){localStorage.dunesJoined='yes';intro(true)}
+ if(await call('recover',key.value,code.value)){localStorage.dunesJoined='yes';intro(true)}
  }
 }
 $('admin').onclick=async()=>{
- host=host||prompt('Private host key')
+ if(!host){
+ modal('Host access','Enter your six-digit host key.',[])
+ $('actions').innerHTML='<form><input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" aria-label="Host key" placeholder="Host key" autocomplete="off" required><button class="primary">Unlock</button></form>'
+ const form=$('actions').firstChild
+ form.onsubmit=e=>{e.preventDefault();host=form.elements[0].value;form.reset();$('modal').close();$('admin').click()}
+ form.elements[0].focus();return
+ }
  if(!host||!await call('host','',host)){host='';return}
  const edit=(act,label,val)=>{let v=prompt(label,val||'');if(v!==null)call(act,v,host).then(ok=>{if(ok)say('Updated for everyone')})}
  modal('Host dashboard','',[

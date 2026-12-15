@@ -221,3 +221,10 @@ body.prepare #dispatch span{color:#242424}
 @keyframes reveal{0%{opacity:0;transform:perspective(750px) rotateY(-95deg) scale(.48)}48%{opacity:1;transform:perspective(750px) rotateY(18deg) scale(.95)}100%{transform:none}}
 @keyframes grade{0%,40%{opacity:0;transform:translateY(-60px) scale(1.4)}80%{opacity:1;transform:scale(1.1)}}
 @media(prefers-reduced-motion:reduce){#projection.credits{overflow:auto}.crawl div{margin:28px auto}}
+
+#chapter{font:600 clamp(14px,4.55vw,29px)/1.25 Inter,Arial,sans-serif;letter-spacing:.125em;text-indent:.125em;white-space:nowrap;margin:12px auto 9px;background:linear-gradient(175deg,#fff 18%,var(--ink) 87%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px #0008)}
+#next{font-size:13px;opacity:.88}
+#wallet{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;max-width:100%;color:var(--ink);background:color-mix(in srgb,var(--ink) 18%,#100e0bc9);box-shadow:0 6px 24px #0003;font-weight:650;padding:12px 21px}
+#wallet:before{content:"";width:20px;height:14px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16'%3E%3Cpath d='M3 1h16q2 0 2 2v3a2 2 0 0 0 0 4v3q0 2-2 2H3q-2 0-2-2v-3a2 2 0 0 0 0-4V3q0-2 2-2Z M15 3v2m0 2v2m0 2v2' fill='none' stroke='black' stroke-width='1.65'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-10deg)}
+#wallet:hover,#wallet:focus-visible{background:color-mix(in srgb,var(--ink) 28%,#100e0b)}
+@media(forced-colors:active){#chapter{color:CanvasText}}
